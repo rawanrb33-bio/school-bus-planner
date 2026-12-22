@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مخطِّط باصات المدرسة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">🚌</span>
+    <div>
+      <h1>مخطِّط باصات المدرسة</h1>
+      <p class="sub">اقتراح أقل عدد من الباصات مع ترتيب وأوقات التوقف لكل باص</p>
+    </div>
+  </div>
+  <div class="pilot-badge" title="لا تُدخل مواقع منازل طلاب حقيقيين في هذه النسخة">نسخة تجريبية · بيانات وهمية فقط</div>
+</header>
+
+<main class="layout">
+  <aside class="panel">
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="data" role="tab">١. الطلاب والمعلمون</button>
+      <button class="tab" data-tab="settings" role="tab">٢. الإعدادات والباصات</button>
+      <button class="tab" data-tab="results" role="tab">٣. خطة الباصات</button>
+    </nav>
+
+    <!-- 1. DATA -->
+    <section class="tabpane active" id="tab-data">
+      <div class="card">
+        <h2>بيانات تجريبية</h2>
+        <p class="hint">أنشئ مدرسة وطلابًا ومعلمين وهميين لتجربة التطبيق.</p>
+        <div class="row">
+          <label>المدينة
+            <select id="demo-city">
+              <option value="irbid">إربد</option>
+              <option value="amman">عمّان</option>
+            </select>
+          </label>
+          <label>عدد الطلاب <input id="demo-students" type="number" min="1" max="400" value="60"></label>
+          <label>عدد المعلمين <input id="demo-teachers" type="number" min="0" max="40" value="8"></label>
+        </div>
+        <button id="btn-demo" class="btn primary">إنشاء بيانات تجريبية</button>
+      </div>
+
+      <div class="card">
+        <h2>إضافة على الخريطة</h2>
+        <p class="hint">اختر النوع ثم انقر على الخريطة لوضع الدبوس. يمكنك سحب أي دبوس لتعديل موقعه.</p>
+        <div class="seg" id="add-mode">
+          <button data-mode="none" class="active">تصفّح</button>
+          <button data-mode="school">🏫 المدرسة</button>
+          <button data-mode="student">🧒 طالب</button>
+          <button data-mode="teacher">👩‍🏫 معلم/ة</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>القائمة <span id="people-count" class="muted"></span></h2>
+          <div class="btn-group">
+            <label class="btn small">استيراد CSV<input id="csv-in" type="file" accept=".csv,text/csv" hidden></label>
+            <button id="btn-csv-template" class="btn small">نموذج CSV</button>
+            <button id="btn-clear" class="btn small danger">مسح الكل</button>
+          </div>
+        </div>
+        <input id="people-filter" type="search" placeholder="بحث بالاسم أو المنطقة…">
+        <ul id="people-list" class="people"></ul>
+      </div>
+    </section>
+
+    <!-- 2. SETTINGS -->
+    <section class="tabpane" id="tab-settings">
+      <div class="card">
+        <h2>الوقت</h2>
+        <div class="grid2">
+          <label>وقت الجرس (الطابور) <input id="bell_time" type="time" value="07:45"></label>
+          <label>الوصول قبل الجرس بـ (دقيقة) <input id="arrive_before_min" type="number" min="0" max="60" value="10"></label>
+          <label>أقصى مدة ركوب للطالب (دقيقة) <input id="max_ride_min" type="number" min="5" max="120" value="45"></label>
+          <label>مدة التوقف عند كل منزل (ثانية) <input id="stop_dwell_sec" type="number" min="0" max="600" value="60"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>الباصات المتوفرة</h2>
+          <button id="btn-add-bus" class="btn small">+ نوع باص</button>
+        </div>
+        <table class="buses">
+          <thead><tr><th>النوع</th><th>عدد المقاعد</th><th>العدد</th><th></th></tr></thead>
+          <tbody id="bus-rows"></tbody>
+        </table>
+        <p class="hint" id="seat-total"></p>
+      </div>
+
+      <div class="card">
+        <h2>المعلمون</h2>
+        <label>طريقة التعامل مع المعلمين
+          <select id="teacher_mode">
+            <option value="optional">اصطحابهم إذا كانوا على الطريق</option>
+            <option value="required">اصطحاب جميع المعلمين</option>
+            <option value="none">لا يركب المعلمون الباصات</option>
+          </select>
+        </label>
+        <label id="detour-wrap">أقصى انحراف عن الطريق لاصطحاب معلم (دقيقة)
+          <input id="teacher_detour_min" type="number" min="0" max="30" value="5">
+        </label>
+      </div>
+
+      <details class="card">
+        <summary><h2>إعدادات متقدمة</h2></summary>
+        <div class="grid2">
+          <label>متوسط سرعة الباص (كم/س) <input id="avg_speed_kmh" type="number" min="5" max="80" value="30"></label>
+          <label>معامل الطرق (التعرّج) <input id="road_factor" type="number" min="1" max="2.5" step="0.05" value="1.35"></label>
+          <label>دمج المنازل المتقاربة ضمن (متر) <input id="merge_radius_m" type="number" min="0" max="500" value="100"></label>
+          <label>وقت البحث عن الحل (ثانية) <input id="time_limit_sec" type="number" min="1" max="30" value="10"></label>
+        </div>
+        <p class="hint">المسافة تُحسب كخط مستقيم × معامل الطرق، ثم تُقسم على متوسط السرعة. هذه تقديرات للنسخة التجريبية.</p>
+      </details>
+    </section>
+
+    <!-- 3. RESULTS -->
+    <section class="tabpane" id="tab-results">
+      <div id="results-empty" class="card empty">
+        <p>لا توجد خطة بعد. أضف الطلاب ثم اضغط <b>احسب خطة الباصات</b>.</p>
+      </div>
+      <div id="results" hidden>
+        <div class="stats" id="stats"></div>
+        <div id="warnings"></div>
+        <div class="btn-group wide">
+          <button id="btn-export" class="btn">تصدير Excel (CSV)</button>
+          <button id="btn-print" class="btn">طباعة أوراق السائقين</button>
+        </div>
+        <div id="bus-cards"></div>
+      </div>
+    </section>
+
+    <div class="solve-bar">
+      <button id="btn-solve" class="btn primary big">احسب خطة الباصات</button>
+      <span id="solve-status" class="muted"></span>
+    </div>
+  </aside>
+
+  <section class="mapwrap">
+    <div id="map"></div>
+    <div class="legend">
+      <span><i class="dot school"></i>المدرسة</span>
+      <span><i class="dot student"></i>طالب</span>
+      <span><i class="dot teacher"></i>معلم/ة</span>
+    </div>
+  </section>
+</main>
+
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
