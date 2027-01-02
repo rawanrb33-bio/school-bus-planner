@@ -332,7 +332,9 @@
     }
     const here = state.people.filter((x) => x === pin || (placed(pin) && x.lat === pin.lat && x.lng === pin.lng));
     // The home is described in the same words for everybody who lives there.
-    for (const x of here.filter((x) => x !== pin && addressOf(x) === addressOf(pin))) setDetails(x, { ...x, house: got.house, place: got.place, area: got.area });
+    const family = addressOf(got) === addressOf(pin) ? [] : here.filter((x) => x !== pin && addressOf(x) === addressOf(pin));
+    for (const x of family) setDetails(x, { ...x, house: got.house, place: got.place, area: got.area });
+    if (family.length) notify(`تغيّر وصف المنزل أيضًا عند ${family.map((x) => x.name).join(" و")}.`, true);
     setDetails(pin, { ...got, at: placed(pin) ? null : got.at });
     peopleChanged(); renderResults(); drawRoutes();
     chosenId = id;
