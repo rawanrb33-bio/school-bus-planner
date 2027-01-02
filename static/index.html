@@ -19,7 +19,7 @@
       <p class="sub">اقتراح أقل عدد من الباصات مع ترتيب وأوقات التوقف لكل باص</p>
     </div>
   </div>
-  <div class="pilot-badge" title="لا تُدخل مواقع منازل طلاب حقيقيين في هذه النسخة">نسخة تجريبية · بيانات وهمية فقط</div>
+  <div class="pilot-badge">نسخة تجريبية · لا تُدخل عناوين طلاب حقيقيين</div>
 </header>
 
 <main class="layout">
@@ -36,52 +36,69 @@
         <h2>بيانات تجريبية</h2>
         <p class="hint">أنشئ مدرسة وطلابًا ومعلمين وهميين لتجربة التطبيق.</p>
         <div class="row">
-          <label>المدينة
+          <label data-help="اختر مدينة إنشاء الطلاب الوهميين. بيانات التجربة لا تستخدم مواقع حقيقية لأشخاص.">المدينة
             <select id="demo-city">
               <option value="irbid">إربد</option>
               <option value="amman">عمّان</option>
             </select>
           </label>
-          <label>عدد الطلاب <input id="demo-students" type="number" min="1" max="400" value="60"></label>
-          <label>عدد المعلمين <input id="demo-teachers" type="number" min="0" max="40" value="8"></label>
+          <label data-help="عدد الطلاب الوهميين الذين سيضيفهم التطبيق حول المدرسة التجريبية.">عدد الطلاب <input id="demo-students" type="number" required min="1" max="900" value="60"></label>
+          <label data-help="عدد المعلمين الوهميين. كل باص يحتاج إلى معلم واحد على الأقل، فيتغيّر هذا العدد مع عدد الطلاب.">عدد المعلمين <input id="demo-teachers" type="number" required min="0" max="100" value="10"></label>
         </div>
         <button id="btn-demo" class="btn primary">إنشاء بيانات تجريبية</button>
       </div>
 
       <div class="card">
-        <h2>إضافة على الخريطة</h2>
-        <p class="hint">اختر النوع ثم انقر على الخريطة لوضع الدبوس. يمكنك سحب أي دبوس لتعديل موقعه.</p>
-        <div class="seg" id="add-mode">
-          <button data-mode="none" class="active">تصفّح</button>
-          <button data-mode="school">🏫 المدرسة</button>
-          <button data-mode="student">🧒 طالب</button>
-          <button data-mode="teacher">👩‍🏫 معلم/ة</button>
+        <h2>إضافة الطلاب والمعلمين</h2>
+        <p class="hint">اختر الطريقة الأسهل لك، ويمكنك استخدام أكثر من طريقة. الطالب الموجود في القائمة تكتمل بياناته ولا يتكرر.</p>
+        <div class="ways">
+          <button id="btn-import" class="way"><b>📄 ملف Excel</b><small>قائمة المدرسة كما هي، حتى بدون مواقع. يقرأ أيضًا محادثة واتساب مُصدَّرة</small></button>
+          <button id="btn-paste" class="way"><b>📋 لصق</b><small>رسائل الأهل من واتساب، أو أسطر من Excel، أو أسماء فقط</small></button>
+          <button id="btn-parents" class="way"><b>👪 رابط للأهل</b><small>يحددون منزلهم ويصفونه، وتصلك رسالة واتساب جاهزة للصق</small></button>
+          <button id="btn-here" class="way"><b>📍 من مكاني الآن</b><small>سجّل المنزل وأنت أمام بابه، مثلًا خلال جولة الباص</small></button>
+        </div>
+        <input id="file-in" type="file" accept=".xlsx,.csv,.txt,.json,.zip,text/csv,application/json" hidden>
+        <h3>أو انقر على الخريطة</h3>
+        <p class="hint">اختر من تضيفه ثم انقر على مكان منزله. لتغيير موقع: اختر «نقل» ثم اسحب الدبوس.</p>
+        <div class="seg" id="map-mode">
+          <button data-mode="none" class="active" aria-pressed="true">تصفّح</button>
+          <button data-mode="move" aria-pressed="false">✋ نقل</button>
+          <button data-mode="school" aria-pressed="false">🏫 المدرسة</button>
+          <button data-mode="student" aria-pressed="false">🧒 طالب</button>
+          <button data-mode="teacher" aria-pressed="false">👩‍🏫 معلم/ة</button>
         </div>
       </div>
 
+      <div class="card warn" id="unplaced" hidden>
+        <b id="unplaced-text"></b>
+        <p>لا يمكن حساب الخطة قبل تحديد مواقعهم، حتى لا يبقى أي طالب بدون باص.</p>
+        <button id="btn-place" class="btn primary">حدّد المواقع على الخريطة واحدًا بعد الآخر</button>
+      </div>
+
       <div class="card">
-        <div class="card-head">
-          <h2>القائمة <span id="people-count" class="muted"></span></h2>
-          <div class="btn-group">
-            <label class="btn small">استيراد CSV<input id="csv-in" type="file" accept=".csv,text/csv" hidden></label>
-            <button id="btn-csv-template" class="btn small">نموذج CSV</button>
-            <button id="btn-clear" class="btn small danger">مسح الكل</button>
-          </div>
+        <h2>القائمة <span id="people-count" class="muted"></span></h2>
+        <div class="btn-group">
+          <button id="btn-backup" class="btn small">حفظ نسخة احتياطية</button>
+          <button id="btn-csv-template" class="btn small">نموذج القائمة (Excel)</button>
+          <button id="btn-clear" class="btn small danger">مسح الكل</button>
         </div>
-        <input id="people-filter" type="search" placeholder="بحث بالاسم أو المنطقة…">
+        <p class="hint">البيانات محفوظة في هذا المتصفح فقط. احفظ نسخة احتياطية، ويمكنك استعادتها أو إضافة قائمة زميل من «ملف Excel».</p>
+        <div class="help-input-row" data-help="اكتب جزءًا من الاسم أو المنطقة أو وصف المنزل لتصفية القائمة.">
+          <input id="people-filter" type="search" placeholder="بحث في القائمة…" aria-label="بحث في القائمة">
+        </div>
         <ul id="people-list" class="people"></ul>
       </div>
     </section>
 
-    <!-- 2. SETTINGS -->
+    <!-- 2. SETTINGS. The limits match LIMITS in planner/solver.py. -->
     <section class="tabpane" id="tab-settings">
       <div class="card">
         <h2>الوقت</h2>
         <div class="grid2">
-          <label>وقت الجرس (الطابور) <input id="bell_time" type="time" value="07:45"></label>
-          <label>الوصول قبل الجرس بـ (دقيقة) <input id="arrive_before_min" type="number" min="0" max="60" value="10"></label>
-          <label>أقصى مدة ركوب للطالب (دقيقة) <input id="max_ride_min" type="number" min="5" max="120" value="45"></label>
-          <label>مدة التوقف عند كل منزل (ثانية) <input id="stop_dwell_sec" type="number" min="0" max="600" value="60"></label>
+          <label data-help="وقت بدء الطابور في المدرسة. يحسب التطبيق وقت الوصول قبله بمدة الإعداد التالي.">وقت الجرس (الطابور) <input id="bell_time" type="time" required value="07:45"></label>
+          <label data-help="كم دقيقة يصل الباص إلى المدرسة قبل وقت الجرس؟">الوصول قبل الجرس بـ (دقيقة) <input id="arrive_before_min" type="number" required min="0" max="60" value="10"></label>
+          <label data-help="أطول وقت مسموح أن يبقى فيه أي طالب داخل الباص حتى المدرسة. من يسكن أبعد من ذلك يحصل على مقعد أيضًا، وتنبّهك الخطة إلى مدة رحلته.">أقصى مدة ركوب للطالب (دقيقة) <input id="max_ride_min" type="number" required min="5" max="120" value="45"></label>
+          <label data-help="بعض الطلاب يتأخرون. يقف الباص هذه المدة عند كل موقف ولا يغادر قبلها. الإخوة والجيران في الموقف نفسه ينتظرهم الباص معًا.">انتظار الباص عند كل موقف (دقيقة) <input id="wait_min" type="number" required min="0" max="10" value="2"></label>
         </div>
       </div>
 
@@ -91,7 +108,11 @@
           <button id="btn-add-bus" class="btn small">+ نوع باص</button>
         </div>
         <table class="buses">
-          <thead><tr><th>النوع</th><th>عدد المقاعد</th><th>العدد</th><th></th></tr></thead>
+          <thead><tr>
+            <th data-help="اسم نوع الباص الذي سيظهر في الخطة وأوراق السائقين.">النوع</th>
+            <th data-help="كل المقاعد ما عدا مقعد السائق. يحجز التطبيق مقعدًا منها للمعلم/ة.">عدد المقاعد</th>
+            <th data-help="كم باصًا متوفرًا من هذا النوع؟">العدد</th><th></th>
+          </tr></thead>
           <tbody id="bus-rows"></tbody>
         </table>
         <p class="hint" id="seat-total"></p>
@@ -99,27 +120,28 @@
 
       <div class="card">
         <h2>المعلمون</h2>
-        <label>طريقة التعامل مع المعلمين
+        <p class="hint">كل باص يركب فيه معلم/ة قبل أول طالب، فلا يكون الطلاب وحدهم أبدًا. يختار التطبيق المعلم/ة الأقرب إلى بداية الطريق.</p>
+        <label data-help="بعد أن يكون في كل باص معلم/ة، ماذا نفعل بالمعلمين الآخرين؟ لا يأخذون مقعد طالب، ولا تزيد مدة ركوب أي طالب عن الحد بسببهم.">المعلمون الآخرون
           <select id="teacher_mode">
             <option value="optional">اصطحابهم إذا كانوا على الطريق</option>
             <option value="required">اصطحاب جميع المعلمين</option>
-            <option value="none">لا يركب المعلمون الباصات</option>
+            <option value="none">معلم/ة واحد/ة فقط في كل باص</option>
           </select>
         </label>
-        <label id="detour-wrap">أقصى انحراف عن الطريق لاصطحاب معلم (دقيقة)
-          <input id="teacher_detour_min" type="number" min="0" max="30" value="5">
+        <label id="detour-wrap" data-help="في خيار اصطحاب المعلم إذا كان على الطريق، تجاهل المعلم إذا زاد الالتفاف اللازم عن هذه المدة.">أقصى انحراف عن الطريق لاصطحاب معلم (دقيقة)
+          <input id="teacher_detour_min" type="number" required min="0" max="30" value="5">
         </label>
       </div>
 
       <details class="card">
         <summary><h2>إعدادات متقدمة</h2></summary>
         <div class="grid2">
-          <label>متوسط سرعة الباص (كم/س) <input id="avg_speed_kmh" type="number" min="5" max="80" value="30"></label>
-          <label>معامل الطرق (التعرّج) <input id="road_factor" type="number" min="1" max="2.5" step="0.05" value="1.35"></label>
-          <label>دمج المنازل المتقاربة ضمن (متر) <input id="merge_radius_m" type="number" min="0" max="500" value="100"></label>
-          <label>وقت البحث عن الحل (ثانية) <input id="time_limit_sec" type="number" min="1" max="30" value="10"></label>
+          <label data-help="سرعة تقديرية للباص. يستخدمها التطبيق لتعديل أوقات الشوارع؛ لا تصله معلومات ازدحام مباشرة. خفّضها إذا كانت الرحلات في مدينتك أبطأ.">متوسط سرعة الباص (كم/س) <input id="avg_speed_kmh" type="number" required min="5" max="80" value="30"></label>
+          <label data-help="أبعد مسافة يسمح للطالب أن يمشيها على الشوارع المحلية الهادئة إلى موقف مشترك. لا يمشي الطالب على الشوارع الرئيسية.">أقصى مشي إلى موقف مشترك (متر) <input id="walking_distance_m" type="number" required min="0" max="500" value="100"></label>
+          <label data-help="الوقت الأقصى الذي يقضيه التطبيق في تجربة توزيعات ومسارات مختلفة. زيادة الوقت قد تساعده على العثور على خطة أفضل، لكنها لا تغيّر شروط المقاعد أو مدة الركوب. إذا زاد العدد على 300 شخص، يبحث التطبيق 20 ثانية على الأقل.">أقصى وقت للبحث عن الحل (ثانية) <input id="time_limit_sec" type="number" required min="1" max="30" value="10"></label>
         </div>
-        <p class="hint">المسافة تُحسب كخط مستقيم × معامل الطرق، ثم تُقسم على متوسط السرعة. هذه تقديرات للنسخة التجريبية.</p>
+        <p class="hint">يرسم التطبيق المسارات على شوارع OpenStreetMap الفعلية باتجاه السير. السرعات حسب نوع الشارع تقديرية ولا تشمل ازدحام اليوم. «معامل الطرق» القديم لم يعد مستخدمًا.</p>
+        <p class="hint">خيار استلام الطالب من باب المنزل موجود في تعديل بياناته، ويمكن استيراده من عمود «استلام من المنزل».</p>
       </details>
     </section>
 
@@ -129,24 +151,46 @@
         <p>لا توجد خطة بعد. أضف الطلاب ثم اضغط <b>احسب خطة الباصات</b>.</p>
       </div>
       <div id="results" hidden>
+        <div id="stale-note" class="warn stale-note" hidden><b>هذه الخطة قديمة.</b> تغيّرت البيانات أو الإعدادات بعد حسابها، فقد تكون أوقاتها خاطئة. احسب الخطة من جديد قبل الطباعة أو التصدير.</div>
         <div class="stats" id="stats"></div>
         <div id="warnings"></div>
         <div class="btn-group wide">
           <button id="btn-export" class="btn">تصدير Excel (CSV)</button>
           <button id="btn-print" class="btn">طباعة أوراق السائقين</button>
         </div>
+        <p class="hint">انقر على باص لترى مساره وحده على الخريطة.</p>
         <div id="bus-cards"></div>
+        <div id="plan-notes"></div>
       </div>
     </section>
 
     <div class="solve-bar">
-      <button id="btn-solve" class="btn primary big">احسب خطة الباصات</button>
-      <span id="solve-status" class="muted"></span>
+      <div class="solve-row">
+        <button id="btn-solve" class="btn primary big">احسب خطة الباصات</button>
+        <button id="btn-undo" class="btn" disabled>↶ تراجع</button>
+      </div>
+      <span id="solve-status" class="muted" role="status"></span>
     </div>
   </aside>
 
   <section class="mapwrap">
     <div id="map"></div>
+    <div class="map-top">
+      <div class="map-search">
+        <input id="map-search" type="search" autocomplete="off" placeholder="ابحث عن شارع أو حي أو مسجد، أو الصق رابط موقع" aria-label="ابحث عن مكان على الخريطة">
+        <ul id="map-found" hidden></ul>
+      </div>
+      <button id="one-bus" class="map-chip" hidden></button>
+      <div id="placing" class="placing" hidden>
+        <p><b id="placing-name"></b> <small id="placing-info"></small></p>
+        <p id="placing-hint" class="hint"></p>
+        <div class="btn-group">
+          <button id="placing-here" class="btn small">📍 من مكاني الآن</button>
+          <button id="placing-skip" class="btn small">التالي</button>
+          <button id="placing-stop" class="btn small">إنهاء</button>
+        </div>
+      </div>
+    </div>
     <div class="legend">
       <span><i class="dot school"></i>المدرسة</span>
       <span><i class="dot student"></i>طالب</span>
@@ -155,7 +199,93 @@
   </section>
 </main>
 
+<div id="toast" class="toast" role="status" hidden>
+  <span id="toast-text"></span>
+  <button id="toast-undo" class="btn small">تراجع</button>
+</div>
+
+<!-- Add or edit one person, or the school -->
+<dialog id="person-dialog">
+  <form method="dialog" id="person-form">
+    <h2 id="person-title"></h2>
+    <label data-help="اسم يظهر في قائمة الطلاب وأوراق السائقين. يبقى الاسم في هذا المتصفح ولا يرسل للخادم.">الاسم <input name="name" maxlength="80" autocomplete="off"></label>
+    <div id="person-more">
+      <div class="grid2">
+        <label data-help="اختر طالبًا أو معلمًا حتى تحسب الخطة المقاعد والتوقفات بطريقة صحيحة.">النوع
+          <select name="type"><option value="student">طالب</option><option value="teacher">معلم/ة</option></select>
+        </label>
+        <label id="grade-wrap" data-help="صف الطالب، إن أردت إظهاره في القائمة وخطة السائق.">الصف (اختياري) <input name="grade" maxlength="20" autocomplete="off"></label>
+      </div>
+      <label data-help="اكتب ما يجعل السائق يعرف الباب من أول نظرة: لون البناية، الطابق، شيء بجانبها. يظهر في ورقة السائق بدل الإحداثيات.">وصف المكان للسائق
+        <input name="place" maxlength="120" autocomplete="off" placeholder="مثال: بناية حجر أبيض بجانب المسجد، الطابق الثاني"></label>
+      <div class="grid2">
+        <label data-help="الرقم المكتوب على لوحة البناية أو البيت، إن وُجد.">رقم البناية أو المنزل <input name="house" maxlength="20" autocomplete="off"></label>
+        <label data-help="اسم الحي أو المنطقة كما يعرفها السائق.">المنطقة <input name="area" maxlength="60" autocomplete="off"></label>
+      </div>
+      <label data-help="إذا أرسل لك الأهل موقعهم، فالصق هنا الرابط من خرائط Google. أو اترك الخانة فارغة وحدّد المكان على الخريطة.">الموقع: <input name="link" autocomplete="off" dir="auto"></label>
+      <small id="link-error" class="field-error" hidden></small>
+      <label id="door-wrap" class="check-label" data-help="فعّل هذا الخيار إذا كان ولي الأمر لا يوافق إلا على استلام الطالب من باب المنزل. لن يدمج التطبيق هذا المنزل مع موقف مشترك.">
+        <input name="door" type="checkbox"> يجب أن يتوقف الباص عند المنزل
+      </label>
+    </div>
+    <div class="btn-group">
+      <button value="save" class="btn primary">حفظ</button>
+      <button value="sibling" id="btn-sibling" class="btn">حفظ وإضافة أخ أو أخت</button>
+      <button value="cancel" class="btn" formnovalidate>إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="paste-dialog" class="wide-dialog">
+  <form method="dialog">
+    <h2>لصق قائمة أو رسائل</h2>
+    <p class="hint">الصق أيًا مما يلي، والتطبيق يميّزه بنفسه: رسالة واتساب أو أكثر من الأهل، أو أسطر منسوخة من Excel، أو أسماء (اسم في كل سطر)، أو رابط موقع من خرائط Google.</p>
+    <textarea id="paste-text" rows="9" dir="auto" aria-label="النص الملصق"></textarea>
+    <div class="btn-group">
+      <button value="read" class="btn primary">متابعة</button>
+      <button type="button" id="paste-example" class="btn">جرّب بمثال وهمي</button>
+      <button value="cancel" class="btn">إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="parents-dialog" class="wide-dialog">
+  <form method="dialog">
+    <h2>رابط للأهل</h2>
+    <ol class="steps">
+      <li>أرسل الرابط للأهل، مثلًا في مجموعة الصف.</li>
+      <li>يحدد الأهل منزلهم على الخريطة ويكتبون رقمه ووصفه، ثم تصلك منهم رسالة واتساب.</li>
+      <li>انسخ الرسالة والصقها في «لصق». تكتمل بيانات الطالب في القائمة وحدها.</li>
+    </ol>
+    <label data-help="إذا كتبت الرقم، يفتح زر الإرسال محادثة معك مباشرة. وإذا تركته فارغًا، يختار الأهل بأنفسهم لمن يرسلون.">رقم واتساب الذي تصله الرسائل (اختياري)
+      <input id="parents-phone" type="tel" dir="ltr" autocomplete="off" placeholder="0791234567"></label>
+    <label>الرابط <input id="parents-link" readonly dir="ltr"></label>
+    <p class="warn">نسخة تجريبية: جرّبها ببيانات وهمية فقط، ولا ترسلها لعائلات حقيقية بعد. لا يحفظ الخادم أي شيء مما يكتبه الأهل.</p>
+    <div class="btn-group">
+      <button type="button" id="parents-copy" class="btn primary">نسخ رسالة فيها الرابط</button>
+      <a id="parents-open" class="btn" target="_blank" rel="noopener">فتح الصفحة</a>
+      <button value="cancel" class="btn">إغلاق</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- A question with one or two answers: importing, restoring, moving people who share a spot -->
+<dialog id="choice-dialog">
+  <form method="dialog">
+    <h2 id="choice-title"></h2>
+    <div id="choice-text"></div>
+    <div class="btn-group">
+      <button value="main" id="choice-main" class="btn primary"></button>
+      <button value="other" id="choice-other" class="btn"></button>
+      <button value="cancel" class="btn">إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
 <script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/importer.js"></script>
+<script src="/static/common.js"></script>
+<script src="/static/sheets.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

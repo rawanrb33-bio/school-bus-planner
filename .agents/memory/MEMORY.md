@@ -1,0 +1,3 @@
+- [Judging planner changes](planner-search.md) — compare total buses over many made-up schools; solver callbacks keep the site responsive
+- [Pickup and street-routing rules](pickup-routing.md) — door pickup is mandatory per student; shared stops need an explicit safe walking limit
+- [Rules every plan must keep](plan-rules.md) — a seat for every student, a teacher on every bus, 2 minutes of waiting, no coordinates for drivers

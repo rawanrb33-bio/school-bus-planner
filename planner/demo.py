@@ -48,11 +48,19 @@ FAMILY_NAMES = [
 ]
 TEACHER_FIRST = ["أ. رنا", "أ. هالة", "أ. سامر", "أ. منى", "أ. وائل", "أ. عبير",
                  "أ. نسرين", "أ. باسل", "أ. ديما", "أ. غادة", "أ. فادي", "أ. إيمان"]
+# What a family writes so that the driver finds the door. About one home in five has no
+# number, and a few have no words either, as in a real list.
+HOMES = [
+    "بناية حجر أبيض، الطابق الثاني", "بيت مستقل، بوابة زرقاء", "بيت مستقل، بوابة سوداء كبيرة",
+    "عمارة من أربعة طوابق، المدخل من الخلف", "مقابل البقالة", "بجانب الحديقة الصغيرة", "آخر بيت على اليمين",
+    "فوق محل الحلويات", "بناية على الزاوية، لونها بيج", "بيت له درج خارجي", "خلف المدرسة القديمة", "بناية جديدة أمامها نخلة",
+]
 GRADES = ["KG2", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
 
 
 def make_demo(city="irbid", students=60, teachers=8, seed=None):
     rnd = random.Random(seed)
+    words = random.Random(seed)  # apart, so that the homes stay in the same places
     cfg = SCHOOLS[city]
     people = []
     pid = 0
@@ -61,10 +69,15 @@ def make_demo(city="irbid", students=60, teachers=8, seed=None):
         _, lat, lng, spread = area
         return round(lat + rnd.gauss(0, spread), 6), round(lng + rnd.gauss(0, spread), 6)
 
+    def door():
+        house, place = str(words.randint(1, 140)), words.choice(HOMES)
+        return {**({"house": house} if words.random() < .8 else {}), **({"place": place} if words.random() < .8 else {})}
+
     i = 0
     while i < students:
         area = rnd.choice(cfg["areas"])
         lat, lng = pin(area)
+        home = door()
         family = rnd.choice(FAMILY_NAMES)
         # ~20% of homes have siblings sharing the same pin
         kids = 2 if rnd.random() < 0.2 and students - i >= 2 else 1
@@ -73,7 +86,7 @@ def make_demo(city="irbid", students=60, teachers=8, seed=None):
             people.append({
                 "id": f"s{pid}", "type": "student",
                 "name": f"{rnd.choice(FIRST_NAMES)} {family}",
-                "grade": rnd.choice(GRADES), "area": area[0],
+                "grade": rnd.choice(GRADES), "area": area[0], **home,
                 "lat": lat, "lng": lng,
             })
             i += 1
@@ -84,7 +97,7 @@ def make_demo(city="irbid", students=60, teachers=8, seed=None):
         people.append({
             "id": f"t{pid}", "type": "teacher",
             "name": f"{TEACHER_FIRST[t % len(TEACHER_FIRST)]} {rnd.choice(FAMILY_NAMES)}",
-            "area": area[0], "lat": lat, "lng": lng,
+            "area": area[0], **door(), "lat": lat, "lng": lng,
         })
     return {
         "school": {"name": cfg["name"], "lat": cfg["lat"], "lng": cfg["lng"]},

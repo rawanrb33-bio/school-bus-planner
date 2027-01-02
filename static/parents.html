@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>موقع المنزل لباص المدرسة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="family-page">
+<main>
+  <h1>🚌 موقع المنزل لباص المدرسة</h1>
+  <p id="school-name" class="muted"></p>
+  <p class="warn">نسخة تجريبية: اكتبوا اسمًا وموقعًا وهميين فقط، وليس بيانات طفل حقيقي.</p>
+
+  <section class="card">
+    <h2>١. من يركب الباص؟</h2>
+    <div id="riders"></div>
+    <div class="btn-group">
+      <button id="add-rider" class="btn small">+ أخ أو أخت من المنزل نفسه</button>
+    </div>
+    <label class="check-label"><input id="is-teacher" type="checkbox"> أنا معلم/ة في المدرسة</label>
+  </section>
+
+  <section class="card">
+    <h2>٢. أين المنزل؟</h2>
+    <button id="here" class="btn primary big">📍 أنا في المنزل الآن</button>
+    <p class="hint">أو ابحثوا عن الشارع أو الحي، ثم انقروا على المنزل في الخريطة. يمكن سحب الدبوس لتصحيح مكانه.</p>
+    <div class="map-search">
+      <input id="home-search" type="search" autocomplete="off" placeholder="اسم الشارع أو الحي، أو رابط موقع" aria-label="ابحث عن مكان على الخريطة">
+      <ul id="home-found" hidden></ul>
+    </div>
+    <div id="home-map"></div>
+    <p id="home-state" class="hint" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>٣. كيف يعرف السائق الباب؟</h2>
+    <p class="hint">لا يرى السائق الخريطة وهو يقود. اكتبوا ما يراه أمامه.</p>
+    <label>وصف المكان <input id="place" maxlength="120" autocomplete="off" placeholder="مثال: بناية حجر أبيض بجانب المسجد، الطابق الثاني"></label>
+    <div class="grid2">
+      <label>رقم البناية أو المنزل <input id="house" maxlength="20" autocomplete="off"></label>
+      <label>المنطقة أو الحي <input id="area" maxlength="60" autocomplete="off"></label>
+    </div>
+    <label id="door-wrap" class="check-label"><input id="door" type="checkbox"> يجب أن يتوقف الباص عند باب المنزل</label>
+  </section>
+
+  <section class="card">
+    <h2>٤. أرسلوا الرسالة إلى المدرسة</h2>
+    <p id="missing" class="field-error" role="status"></p>
+    <a id="send" class="btn primary big" target="_blank" rel="noopener">إرسال عبر واتساب</a>
+    <div class="btn-group"><button id="copy" class="btn small">نسخ الرسالة بدلًا من ذلك</button></div>
+    <pre id="message" dir="rtl"></pre>
+    <p class="hint">لا يحفظ هذا الموقع أي شيء مما تكتبونه. تصل المعلومات إلى المدرسة فقط عندما ترسلون الرسالة بأنفسكم.</p>
+  </section>
+</main>
+
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/importer.js"></script>
+<script src="/static/common.js"></script>
+<script src="/static/parents.js"></script>
+</body>
+</html>
