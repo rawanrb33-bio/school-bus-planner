@@ -1,5 +1,6 @@
 import json
 import re
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -35,6 +36,42 @@ def test_plan(client):
 @pytest.mark.parametrize("body", ["", "[1, 2]", "null", "{not json", json.dumps({**GOOD, "people": None}), json.dumps({**GOOD, "avg_speed_kmh": 0})])
 def test_bad_plan_requests_get_an_arabic_message(client, body):
     _assert_arabic_error(client.post("/api/plan", data=body, content_type="application/json"), 400)
+
+
+def test_a_home_in_the_wrong_place_is_pointed_out(client):
+    far = {"id": "s2", "type": "student", "lat": 35.856, "lng": 32.539}
+    r = client.post("/api/plan", json={**GOOD, "people": GOOD["people"] + [far]})
+    _assert_arabic_error(r, 400)
+    assert r.get_json()["ids"] == ["s2"]
+
+
+def test_places_are_found_by_name(client):
+    found = client.get("/api/places?q=نزهة&lat=32.54&lng=35.856").get_json()
+    assert any(p["name"] == "حي النزهة" and p["km"] < 5 for p in found)
+    assert client.get("/api/places?q=").get_json() == client.get("/api/places").get_json() == []
+    _assert_arabic_error(client.get("/api/places?q=x&lat=abc"), 400)
+
+
+@pytest.mark.parametrize("link", ["", None, 5, "http://maps.app.goo.gl/x", "https://example.com/maps/x", "https://maps.app.goo.gl.example.com/x",
+                                  "https://user@maps.app.goo.gl/x", "https://goo.gl/other", "https://127.0.0.1/", "file:///etc/passwd"])
+def test_only_short_google_maps_links_are_opened(client, monkeypatch, link):
+    monkeypatch.setattr("main.urllib.request.build_opener", lambda *_: pytest.fail("asked for another address"))
+    _assert_arabic_error(client.post("/api/link", json={"link": link}), 400)
+
+
+def test_a_short_link_leads_to_the_full_one(client, monkeypatch):
+    full = "https://www.google.com/maps/place/x/@31.95,35.91,17z/data=!3d31.9512!4d35.9123"
+    asked = []
+
+    class Opener:
+        def open(self, request, timeout):
+            asked.append((request.get_method(), request.full_url))
+            raise urllib.error.HTTPError(request.full_url, 302, "Found", {"Location": full} if "good" in request.full_url else {}, None)
+
+    monkeypatch.setattr("main.urllib.request.build_opener", lambda *_: Opener())
+    assert client.post("/api/link", json={"link": "https://maps.app.goo.gl/good"}).get_json() == {"link": full}
+    _assert_arabic_error(client.post("/api/link", json={"link": "https://maps.app.goo.gl/gone"}), 400)
+    assert asked == [("HEAD", "https://maps.app.goo.gl/good"), ("HEAD", "https://maps.app.goo.gl/gone")]
 
 
 def test_oversized_request_is_refused(client):
