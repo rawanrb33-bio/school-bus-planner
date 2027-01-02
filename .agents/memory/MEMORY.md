@@ -1,0 +1,2 @@
+- [Judging planner changes](planner-search.md) — compare total buses over many made-up schools; solver callbacks keep the site responsive
+- [Pickup and street-routing rules](pickup-routing.md) — door pickup is mandatory per student; shared stops need an explicit safe walking limit
