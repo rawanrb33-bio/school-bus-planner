@@ -94,7 +94,7 @@
   /* The plan as rows. importer.js can read them again. */
   function planRows(plan, who) {
     const rows = [["الباص", "نوع الباص", "رقم التوقف", "وقت الوصول", "ينتظر حتى", "الاسم", "طالب/معلم", "الصف", "رقم البناية", "وصف المكان", "المنطقة",
-      "الشارع", "المعلم القريب", "استلام من المنزل", "مشي إلى الموقف (م)", "مدة الركوب (د)", "رابط المنزل"]];
+      "الشارع", "المعلم القريب", "استلام من المنزل", "مشي إلى الموقف (م)", "مدة الركوب (د)", "رابط الخريطة (للمنسّق)"]]; // the last column, out of the way: it is for checking a home and for importing the file again
     const home = (p, around = {}) => [p.house || "", p.place || "", p.area || around.area || "", around.street || "", around.landmark || ""];
     for (const r of plan.routes) {
       const type = r.bus_type + (r.missing ? " (إضافي)" : "");

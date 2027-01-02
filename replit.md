@@ -10,14 +10,14 @@ To install dependencies in a fresh environment:
 pip install -r requirements.txt
 ```
 
-No API keys or database are required. Student names stay in the browser. The
-server gets ids, locations, pickup preferences and settings when it calculates
-routes, and never names.
+No API keys or database are required. Student names, house numbers and descriptions
+stay in the browser. The server gets ids, locations, pickup preferences and settings
+when it calculates routes, and never names.
 
-To run the tests (about 30 seconds):
+To run the tests (about a minute and a half):
 
 ```bash
 pip install pytest
 python -m pytest tests
-node --test tests/importer.test.js
+node --test tests/*.test.js
 ```

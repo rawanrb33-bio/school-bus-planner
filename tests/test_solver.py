@@ -191,15 +191,15 @@ def test_mixed_fleet_uses_few_buses_and_no_bus_larger_than_needed():
     assert all(route["bus_type"] == "small" for route in r["routes"] if route["students"] < 14 and route["teachers"] == 1)
 
 
-@pytest.mark.parametrize("city, students, teachers", [("amman", 600, 60), ("irbid", 900, 100)])
-def test_a_big_school_gets_a_plan_for_every_child(city, students, teachers):
+@pytest.mark.parametrize("city, students, teachers, most", [("amman", 600, 60, 47), ("irbid", 900, 100, 55)])
+def test_a_big_school_gets_a_plan_for_every_child(city, students, teachers, most):
     d = make_demo(city, students, teachers, seed=1)
     d.update(time_limit_sec=4, buses=_buses(26, 50) + _buses(14, 30))
     r = plan_routes(d)
     _check(r, d["people"])
     assert r["summary"]["longest_ride_min"] <= 45
     assert r["summary"]["buses_without_teacher"] == r["summary"]["missing_buses"] == 0
-    assert r["summary"]["buses_used"] <= students / 11.5  # a search that finds nothing useful needs far more
+    assert r["summary"]["buses_used"] <= most  # without a search it takes 48 and 56
 
 
 def test_timetable_adds_up_when_driven_forwards():
