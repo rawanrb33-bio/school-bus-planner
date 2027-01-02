@@ -120,6 +120,19 @@ def test_mixed_fleet_uses_few_buses_and_no_bus_larger_than_needed():
     assert all(route["bus_type"] == "small" for route in r["routes"] if route["seats_used"] <= 14)
 
 
+@pytest.mark.parametrize("city, students, teachers", [("amman", 600, 40), ("irbid", 900, 100)])
+def test_a_big_school_gets_a_plan_for_every_child(city, students, teachers):
+    d = make_demo(city, students, teachers, seed=1)
+    d.update(time_limit_sec=4, buses=_buses(26, 50) + _buses(14, 30))
+    r = plan_routes(d)
+    assert r["summary"]["students_assigned"] == r["summary"]["students_total"] == students
+    listed = _riders(r) + [p["id"] for p in r["teachers_not_picked"]]
+    assert sorted(listed) == sorted(p["id"] for p in d["people"])
+    assert all(route["seats_used"] <= route["capacity"] for route in r["routes"])
+    assert r["summary"]["longest_ride_min"] <= 45
+    assert r["summary"]["buses_used"] <= students / 15  # a search that finds nothing useful needs far more
+
+
 def test_everybody_appears_exactly_once():
     d = make_demo("amman", 70, 10, seed=4)
     d.update(time_limit_sec=2, teacher_mode="required", buses=_buses(14, 5) + _buses(26, 1))
@@ -204,7 +217,7 @@ def test_names_are_not_needed_and_not_returned():
     {"people": "x"}, {"people": []}, {"people": [None]}, {"people": [{"id": "a", "type": "student"}]},
     {"people": [{"id": "a", "type": "student", "lat": 999, "lng": 35}]}, {"people": [{"id": "a", "type": "student", "lat": float("nan"), "lng": 35}]},
     {"people": [{"id": "a", "lat": 32.5, "lng": 35.8}]}, {"people": [{"type": "student", "lat": 32.5, "lng": 35.8}]},
-    {"people": _home("a", 601, 1, 0)},
+    {"people": _home("a", solver.MAX_PEOPLE + 1, 1, 0)},
 ])
 def test_unusable_input_is_a_clear_error(change):
     good = {"school": SCHOOL, "people": _home("a", 2, 1, 0), "buses": _buses(26, 1), "time_limit_sec": 1}
@@ -220,6 +233,9 @@ def test_the_screen_and_the_planner_allow_the_same_values():
             continue
         assert f'min="{low}"' in field[0] and f'max="{high}"' in field[0], key
         assert f'value="{solver.DEFAULTS[key]}"' in field[0], key
+    script = (Path(__file__).parent.parent / "static" / "app.js").read_text(encoding="utf-8")
+    assert f"const MAX_PEOPLE = {solver.MAX_PEOPLE};" in script
+    assert f'max="{solver.MAX_BUSES_OF_A_KIND}" aria-label="عدد الباصات"' in script
 
 
 def test_old_road_and_merge_settings_migrate_safely():

@@ -155,6 +155,8 @@ th, td { padding: .3rem; border-bottom: 1px solid var(--line); text-align: start
 .stat b { display: block; font-size: 1.35rem; color: var(--primary); }
 .stat span { font-size: .75rem; color: var(--muted); }
 .warn { background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; border-radius: var(--radius); padding: .55rem .7rem; margin-bottom: .5rem; font-size: .85rem; }
+.warn summary { cursor: pointer; text-decoration: underline; margin-top: .2rem; }
+#seat-total.short { color: #9a3412; font-weight: 700; }
 .info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
 .stale-note { background: #fef3f2; border-color: #fda29b; color: var(--danger); position: sticky; top: 0; z-index: 1; }
 .stale .stats, .stale #bus-cards { opacity: .5; }

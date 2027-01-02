@@ -42,8 +42,8 @@
               <option value="amman">عمّان</option>
             </select>
           </label>
-          <label data-help="عدد الطلاب الوهميين الذين سيضيفهم التطبيق حول المدرسة التجريبية.">عدد الطلاب <input id="demo-students" type="number" required min="1" max="400" value="60"></label>
-          <label data-help="عدد المعلمين الوهميين الذين سيضيفهم التطبيق حول المدرسة التجريبية.">عدد المعلمين <input id="demo-teachers" type="number" required min="0" max="40" value="8"></label>
+          <label data-help="عدد الطلاب الوهميين الذين سيضيفهم التطبيق حول المدرسة التجريبية.">عدد الطلاب <input id="demo-students" type="number" required min="1" max="900" value="60"></label>
+          <label data-help="عدد المعلمين الوهميين الذين سيضيفهم التطبيق حول المدرسة التجريبية.">عدد المعلمين <input id="demo-teachers" type="number" required min="0" max="100" value="8"></label>
         </div>
         <button id="btn-demo" class="btn primary">إنشاء بيانات تجريبية</button>
       </div>
@@ -124,7 +124,7 @@
         <div class="grid2">
           <label data-help="سرعة تقديرية للباص. يستخدمها التطبيق لتعديل أوقات الشوارع؛ لا تصله معلومات ازدحام مباشرة. خفّضها إذا كانت الرحلات في مدينتك أبطأ.">متوسط سرعة الباص (كم/س) <input id="avg_speed_kmh" type="number" required min="5" max="80" value="30"></label>
           <label data-help="أبعد مسافة يسمح للطالب أن يمشيها على الشوارع المحلية الهادئة إلى موقف مشترك. لا يمشي الطالب على الشوارع الرئيسية.">أقصى مشي إلى موقف مشترك (متر) <input id="walking_distance_m" type="number" required min="0" max="500" value="100"></label>
-          <label data-help="الوقت الأقصى الذي يقضيه التطبيق في تجربة توزيعات ومسارات مختلفة. زيادة الوقت قد تساعده على العثور على خطة أفضل، لكنها لا تغيّر شروط المقاعد أو مدة الركوب.">أقصى وقت للبحث عن الحل (ثانية) <input id="time_limit_sec" type="number" required min="1" max="30" value="10"></label>
+          <label data-help="الوقت الأقصى الذي يقضيه التطبيق في تجربة توزيعات ومسارات مختلفة. زيادة الوقت قد تساعده على العثور على خطة أفضل، لكنها لا تغيّر شروط المقاعد أو مدة الركوب. إذا زاد العدد على 300 شخص، يبحث التطبيق 20 ثانية على الأقل.">أقصى وقت للبحث عن الحل (ثانية) <input id="time_limit_sec" type="number" required min="1" max="30" value="10"></label>
         </div>
         <p class="hint">يرسم التطبيق المسارات على شوارع OpenStreetMap الفعلية باتجاه السير. السرعات حسب نوع الشارع تقديرية ولا تشمل ازدحام اليوم. «معامل الطرق» القديم لم يعد مستخدمًا.</p>
         <p class="hint">خيار استلام الطالب من المنزل موجود في تعديل بياناته، ويمكن استيراده من CSV بعمود «استلام من المنزل».</p>

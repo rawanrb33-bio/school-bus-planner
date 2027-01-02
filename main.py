@@ -16,7 +16,7 @@ from planner import DEFAULTS, PlanError, make_demo, number_between, plan_routes
 
 app = Flask(__name__, static_folder="static", static_url_path="/static")
 app.json.ensure_ascii = False
-app.config["MAX_CONTENT_LENGTH"] = 512 * 1024  # a full list of 600 people is well under this
+app.config["MAX_CONTENT_LENGTH"] = 512 * 1024  # a full list of 1,000 people is well under this
 
 
 @app.get("/")
@@ -34,8 +34,8 @@ def demo():
     city = request.args.get("city", "irbid")
     if city not in ("irbid", "amman"):
         city = "irbid"
-    students = number_between(request.args.get("students", 60), 1, 400, "عدد الطلاب")
-    teachers = number_between(request.args.get("teachers", 8), 0, 40, "عدد المعلمين")
+    students = number_between(request.args.get("students", 60), 1, 900, "عدد الطلاب")
+    teachers = number_between(request.args.get("teachers", 8), 0, 100, "عدد المعلمين")
     return jsonify(make_demo(city, int(students), int(teachers)))
 
 

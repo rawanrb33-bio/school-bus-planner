@@ -19,6 +19,7 @@ Built for the *Build Local, Ship Live* sprint, "Kill a spreadsheet" track.
    import, or with demo data. Edit or delete anyone in the list, and choose "نقل"
    to drag pins. Every change can be undone. A backup file holds the whole list,
    the settings and the plan, and can be opened on another computer.
+   One school can have up to 1,000 people, for example 900 students and 100 teachers.
    A student can be marked for pickup at the home; that home is never replaced
    by a shared stop. Other students may walk up to the configured limit along
    quiet local streets to a nearby stop.
@@ -58,7 +59,9 @@ which people are already listed.
   reduces the number of buses and then shortens routes: it makes a few quick
   plans, tries to manage with one bus fewer for as long as that works, and spends
   the remaining time on shorter routes. Each route then gets the smallest free bus
-  that fits. Small schools finish well before the time limit.
+  that fits. Small schools finish well before the time limit. With more than 300
+  people, the page asks for a search of at least 20 seconds, which can save a bus on a
+  slow server.
 - Leaving a child out costs more than anything else, counted per child. In "pick up
   all teachers" mode, a teacher never takes a child's seat.
 - Teachers in "on the way" mode are picked up only if the detour is under N

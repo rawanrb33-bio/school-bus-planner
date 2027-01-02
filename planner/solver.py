@@ -35,8 +35,9 @@ SAME_HOME_M = 20  # pins this close together are one building
 FAR_FROM_STREET_M = 150  # further than this, the pin is probably wrong or the street isn't on the map
 NO_STREET_M = 1000
 
-MAX_PEOPLE = 600  # keeps a single request's solve time reasonable
+MAX_PEOPLE = 1000  # students and teachers together; one calculation stays under about a minute on a slow server
 MAX_BUSES = 200
+MAX_BUSES_OF_A_KIND = 100
 
 DEFAULTS = {
     "bell_time": "07:45",
@@ -128,7 +129,7 @@ def _validate(data):
     for b in cfg["buses"] if isinstance(cfg["buses"], list) else []:
         b = b if isinstance(b, dict) else {}
         seats = int(number_between(b.get("capacity"), 1, 80, "عدد المقاعد"))
-        count = int(number_between(b.get("count"), 0, 50, "عدد الباصات"))
+        count = int(number_between(b.get("count"), 0, MAX_BUSES_OF_A_KIND, "عدد الباصات"))
         buses += [{"type": str(b.get("name") or f"باص {seats} مقعد"), "capacity": seats}] * count
     if not buses:
         raise PlanError("أضف نوع باص واحدًا على الأقل.")

@@ -7,7 +7,9 @@
 
   const { ARRIVAL_ROW, normalizeArabic, readFile, withoutDuplicates } = window.BusImport;
   const STORE_KEY = "busplanner.v1";
-  const MAX_PEOPLE = 600; // same as MAX_PEOPLE in planner/solver.py
+  const MAX_PEOPLE = 1000; // same as MAX_PEOPLE in planner/solver.py
+  const BIG_LIST = 300; // more people than this get a longer search, which can save a bus on a slow server
+  const BIG_LIST_SECONDS = 20; // static/index.html mentions both numbers
   const UNDO_STEPS = 20;
   const COLORS = ["#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#42d4f4",
     "#f032e6", "#9a6324", "#469990", "#800000", "#808000", "#000075", "#bfef45", "#a9a9a9"];
@@ -201,7 +203,7 @@
     $("#btn-undo").disabled = !past.length;
     if (!solving) setStatus(stale ? "تغيّرت البيانات أو الإعدادات. أعد الحساب لتحديث الخطة." : "");
   }
-  function peopleChanged() { drawPins(); renderPeople(); updatePlanState(); save(); }
+  function peopleChanged() { drawPins(); renderPeople(); renderBusTotal(); updatePlanState(); save(); }
   /* Redraws everything. It doesn't save, so tabs that follow each other can't loop. */
   function refresh() {
     renderSettings(); drawPins(); renderPeople(); renderResults(); drawRoutes(); updatePlanState();
@@ -429,13 +431,16 @@
   function renderBusTotal() {
     const n = state.buses.reduce((a, b) => a + b.count, 0);
     const seats = state.buses.reduce((a, b) => a + b.capacity * b.count, 0);
-    $("#seat-total").textContent = `المجموع: ${n} باص · ${seats} مقعد. سيقترح التطبيق أقل عدد ممكن منها.`;
+    const missing = countOf(state.people, "student") - seats;
+    $("#seat-total").textContent = `المجموع: ${n} باص · ${seats} مقعد. ` +
+      (missing > 0 ? `⚠️ المقاعد أقل من عدد الطلاب. الناقص: ${missing} على الأقل.` : "سيقترح التطبيق أقل عدد ممكن منها.");
+    $("#seat-total").classList.toggle("short", missing > 0);
   }
   function renderBuses() {
     $("#bus-rows").innerHTML = state.buses.map((b, i) => `<tr>
       <td><input data-i="${i}" data-k="name" maxlength="40" aria-label="نوع الباص" value="${esc(b.name)}"></td>
       <td><input data-i="${i}" data-k="capacity" type="number" required min="1" max="80" aria-label="عدد المقاعد" value="${b.capacity}"></td>
-      <td><input data-i="${i}" data-k="count" type="number" required min="0" max="50" aria-label="عدد الباصات" value="${b.count}"></td>
+      <td><input data-i="${i}" data-k="count" type="number" required min="0" max="100" aria-label="عدد الباصات" value="${b.count}"></td>
       <td><button class="btn small danger" data-rm="${i}" aria-label="حذف ${esc(b.name)}">✕</button></td></tr>`).join("");
     renderBusTotal();
     decorateHelp($("#bus-rows"));
@@ -471,15 +476,26 @@
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
 
   // ---------- demo, clear, files ----------
+  /* The same buses, or more of each kind when they are too few for a made-up school of this
+   * size. A bus often runs out of time before it is full, so there must be seats to spare. */
+  function enoughBuses(buses, people) {
+    if (!buses.some((b) => b.count && b.capacity)) buses = DEFAULT_BUSES;
+    const sum = (of) => buses.reduce((n, b) => n + of(b), 0);
+    const times = Math.max((2 + people / 14) / sum((b) => b.count), 1.5 * people / sum((b) => b.count * b.capacity));
+    return times > 1 ? buses.map((b) => ({ ...b, count: Math.min(100, Math.ceil(b.count * times)) })) : buses;
+  }
   $("#btn-demo").addEventListener("click", async () => {
     if (![$("#demo-students"), $("#demo-teachers")].map(checkField).every(Boolean)) return;
     if (state.people.length && !confirm("سيتم استبدال القائمة الحالية ببيانات وهمية. متابعة؟")) return;
     const q = new URLSearchParams({ city: $("#demo-city").value, students: $("#demo-students").value, teachers: $("#demo-teachers").value });
     try {
       const d = await api("/api/demo?" + q);
+      const before = state.buses, buses = enoughBuses(before, d.people.length);
       remember();
-      adopt({ ...state, school: d.school, people: d.people, result: null });
+      adopt({ ...state, school: d.school, people: d.people, buses, result: null });
       refresh(); save(); fitAll();
+      if (buses !== before)
+        notify(`زدنا عدد الباصات إلى ${buses.reduce((n, b) => n + b.count, 0)} لتكفي هذه المدرسة الوهمية. يمكنك تغييره في «الإعدادات والباصات».`);
     } catch (err) { notify(err.message); }
   });
   $("#btn-clear").addEventListener("click", () => {
@@ -590,15 +606,18 @@
     const inputs = signature();
     const who = Object.fromEntries(state.people.map((p) => [p.id, { name: p.name, grade: p.grade, type: p.type }]));
     const school = state.school && { ...state.school };
+    const big = state.people.length > BIG_LIST;
     solving = true;
     $("#btn-solve").disabled = true;
-    setStatus(`جارِ البحث عن أفضل توزيع (حتى ${state.settings.time_limit_sec} ثانية)…`);
+    setStatus(big ? "جارِ البحث عن أفضل توزيع. القائمة كبيرة، وقد يستغرق ذلك نحو نصف دقيقة…"
+      : `جارِ البحث عن أفضل توزيع (حتى ${state.settings.time_limit_sec} ثانية)…`);
     let problem = "";
     try {
       const plan = await api("/api/plan", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...state.settings, buses: state.buses,
+          time_limit_sec: Math.max(state.settings.time_limit_sec, big ? BIG_LIST_SECONDS : 0),
           school: school && { lat: school.lat, lng: school.lng },
           people: state.people.map(({ id, type, lat, lng, door }) => ({ id, type, lat, lng, ...(door && { door: true }) })), // names stay in the browser
         }),
@@ -643,19 +662,26 @@
     ].map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
 
     const w = [], { far, noSeat } = leftOut(d);
+    /* A long list of names starts folded, so it doesn't bury the plan below it. */
+    const warning = (title, names, advice = "", kind = "") => `<div class="warn${kind}"><b>${title} (${names.length})${names.length > 15 ? "." : ":"}</b> ` +
+      (names.length > 15 ? `${advice}<details><summary>عرض الأسماء</summary>${names.join("، ")}</details>` : `${names.join("، ")}. ${advice}`) + "</div>";
     if (noSeat.length)
-      w.push(`<div class="warn"><b>طلاب بدون مقعد (${noSeat.length}):</b> ${noSeat.map((p) => esc(p.name)).join("، ")}. أضف باصات أو زِد أقصى مدة الركوب.</div>`);
+      w.push(warning("طلاب بدون مقعد", noSeat.map((p) => esc(p.name)), s.seats_available < s.students_total
+        ? `عدد المقاعد ${s.seats_available} وعدد الطلاب ${s.students_total}. أضف باصات في «الإعدادات والباصات».`
+        : "أضف باصات أو زِد أقصى مدة الركوب."));
     if (far.length)
-      w.push(`<div class="warn"><b>طلاب أبعد من أقصى مدة ركوب، حتى برحلة مباشرة (${far.length}):</b> ${far.map((p) => `${esc(p.name)} (${Math.round(p.minutes)} د)`).join("، ")}. راجع مواقعهم أو زِد أقصى مدة الركوب.</div>`);
+      w.push(warning("طلاب أبعد من أقصى مدة ركوب، حتى برحلة مباشرة", far.map((p) => `${esc(p.name)} (${Math.round(p.minutes)} د)`),
+        "راجع مواقعهم أو زِد أقصى مدة الركوب."));
     if (d.far_from_street?.length) {
       const homes = d.far_from_street.map((home) => {
         const names = home.ids.map((id) => state.people.find((p) => p.id === id)?.name || id);
-        return `${names.map(esc).join("، ")} (${Math.round(home.metres)} م)`;
+        return `${names.map(esc).join(" و")} (${Math.round(home.metres)} م)`;
       });
-      w.push(`<div class="warn"><b>مواقع بعيدة عن شارع مناسب للتوقف:</b> ${homes.join("؛ ")}. راجع هذه المواقع؛ الخط المتقطع على الخريطة يوضح وصلة تقديرية إلى أقرب شارع.</div>`);
+      w.push(warning("مواقع بعيدة عن شارع مناسب للتوقف", homes,
+        "راجع هذه المواقع؛ الخط المتقطع على الخريطة يوضح وصلة تقديرية إلى أقرب شارع."));
     }
     if (d.teachers_not_picked.length)
-      w.push(`<div class="warn info"><b>معلمون خارج الخطة (${d.teachers_not_picked.length}):</b> ${d.teachers_not_picked.map((p) => esc(who(p).name)).join("، ")}</div>`);
+      w.push(warning("معلمون خارج الخطة", d.teachers_not_picked.map((p) => esc(who(p).name)), "", " info"));
     w.push(...d.notes.map((n) => `<div class="warn info">${esc(n)}</div>`));
     $("#warnings").innerHTML = w.join("");
 

@@ -1,8 +1,11 @@
 import json
+import re
+from pathlib import Path
 
 import pytest
 
 from main import app
+from planner.solver import MAX_PEOPLE
 
 ARABIC = "[\u0600-\u06FF]"
 GOOD = {
@@ -51,6 +54,22 @@ def test_unexpected_failure_gets_an_arabic_message(client, monkeypatch):
 def test_demo(client):
     people = client.get("/api/demo?city=amman&students=5&teachers=2").get_json()["people"]
     assert [p["type"] for p in people].count("student") == 5
+
+
+def test_the_largest_demo_on_screen_is_allowed_and_can_be_planned(client):
+    html = (Path(__file__).parent.parent / "static" / "index.html").read_text(encoding="utf-8")
+    students, teachers = (int(re.search(rf'id="demo-{kind}"[^>]* max="(\d+)"', html)[1]) for kind in ("students", "teachers"))
+    assert students >= 600
+    assert students + teachers <= MAX_PEOPLE
+    people = client.get(f"/api/demo?students={students}&teachers={teachers}").get_json()["people"]
+    assert len(people) == students + teachers
+    assert client.get(f"/api/demo?students={students + 1}").status_code == 400
+    assert client.get(f"/api/demo?teachers={teachers + 1}").status_code == 400
+
+
+def test_a_full_list_fits_in_one_request():
+    person = {"id": "s1000000000", "type": "student", "lat": 32.123456, "lng": 35.123456, "door": True}
+    assert len(json.dumps({**GOOD, "people": [person] * MAX_PEOPLE})) < app.config["MAX_CONTENT_LENGTH"] / 2
 
 
 @pytest.mark.parametrize("query", ["students=", "students=abc", "students=0", "students=9999", "teachers=-1"])
